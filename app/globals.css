@@ -24,6 +24,7 @@
   --accent-press: color-mix(in srgb, var(--accent) 80%, black);
   --surface-2: color-mix(in srgb, var(--surface) 50%, var(--bg));   /* lighter stock */
   --surface-3: color-mix(in srgb, var(--surface) 75%, var(--bg));
+  --bar: color-mix(in srgb, var(--surface) 86%, var(--text-muted));  /* the desktop's menu bar */
   --paper: color-mix(in srgb, var(--bg) 50%, white);                /* menus and dialogs */
   /* white paper before its grain is multiplied in */
   --paper-lit: color-mix(in srgb, var(--bg) 25%, white);
@@ -137,7 +138,9 @@ a:hover { text-decoration-thickness: 3px; }
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   height: 24px; padding: 0 12px;
-  background: color-mix(in srgb, var(--surface-2) 82%, transparent); color: var(--text);
+  /* a shade darker than the desk, with a hairline beneath, so the bar reads as its own strip */
+  background: color-mix(in srgb, var(--bar) 92%, transparent); color: var(--text);
+  box-shadow: 0 1px 0 var(--rule);
   font-size: var(--step-small); line-height: 1; letter-spacing: 0; white-space: nowrap;
   user-select: none; -webkit-user-select: none;
 }
@@ -150,9 +153,10 @@ a:hover { text-decoration-thickness: 3px; }
 .menubar-search { display: block; flex: none; }
 .menubar-clock { gap: 10px; font-variant-numeric: tabular-nums; }
 
-/* The HK mark and the name open menus. Unlike the square buttons elsewhere, their highlights are
-   rounded, 60% of the way from square to a full pill: radius = 60% of half the highlight's height. */
-.menubar { --round: 0.6; }
+/* The HK mark, the name, the status and the magnifier open menus. Unlike the square buttons
+   elsewhere, their highlights, and the rows in their menus, are rounded 75% of the way from square
+   to a full pill: radius = 75% of half the highlight's height. */
+.menubar { --round: 0.75; }
 .menubar-menu { position: relative; }
 .menubar-trigger {
   display: flex; align-items: center; height: 24px; padding: 0 8px;
@@ -160,12 +164,10 @@ a:hover { text-decoration-thickness: 3px; }
   border-radius: calc(24px / 2 * var(--round));
 }
 .menubar-trigger:hover,
-.menubar-trigger.is-open { background: var(--surface); }
+.menubar-trigger.is-open { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .menubar-trigger:focus-visible { outline-offset: -3px; }
 
-/* Dropdown rows round further than the bar: 75% of the way to a pill. */
 .menubar-dropdown {
-  --round: 0.75;
   position: absolute; top: 100%; left: 0; z-index: 11;
   min-width: 248px; margin: 0; padding: 6px; list-style: none;
   background: var(--paper); color: var(--text);
@@ -186,11 +188,19 @@ a:hover { text-decoration-thickness: 3px; }
 .menubar-hint { color: var(--text-muted); font: inherit; }
 .menubar-item:hover .menubar-hint,
 .menubar-item:focus-visible .menubar-hint { color: inherit; }
-/* The outline under the magnifying glass: opens from the right edge, grouped under page names. */
+/* Menus on the right of the bar (the status, and the outline under the magnifying glass) open from
+   their right edge. The outline is grouped under page names. */
 .menubar-dropdown-end { left: auto; right: 0; max-height: calc(100svh - 40px); overflow-y: auto; }
 .menubar-group ul { margin: 0; padding: 0; list-style: none; }
-.menubar-group + .menubar-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--rule); }
-.menubar-heading { padding: 6px 10px 2px; color: var(--text-muted); font-weight: 500; }
+.menubar-group + .menubar-group { margin-top: 6px; }
+/* Each group's name is set like a printed index heading: small capitals, spaced, with a hairline
+   running out to the edge. */
+.menubar-heading {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px 2px; color: var(--text-muted); font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.09em;
+}
+.menubar-heading::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
 .menubar-time-short { display: none; }
 .menubar-rule { height: 1px; margin: 5px 10px; background: var(--rule); }
 
@@ -242,11 +252,12 @@ a:hover { text-decoration-thickness: 3px; }
   .menubar-trigger { padding: 0 6px; }
   .menubar-time { display: none; }
   .menubar-time-short { display: inline; }
-  /* The outline hangs from the far right, so on a phone it spans the screen rather than run off it. */
+  /* Menus on the right hang from the far side, so on a phone they span the screen rather than run off it. */
   .menubar-dropdown-end { position: fixed; top: 24px; left: 8px; right: 8px; min-width: 0; }
 }
-/* The smallest phones have no room for the clock beside the status. */
-@media (max-width: 349px) {
+/* Smaller phones have no room for the clock beside the status menu; their own status bar shows
+   the time anyway. */
+@media (max-width: 389px) {
   .menubar-clock { display: none; }
 }
 @media (pointer: coarse) {

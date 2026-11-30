@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { aboutSite, outline, site } from '../lib/site';
+import { aboutSite, outline, site, statusMenu } from '../lib/site';
 
 // "Thu Dec 9" and "1:09:32 AM", in the visitor's own time zone, the way the macOS menu bar writes them.
 // Phones show the time without seconds ("1:09 AM"), for room.
@@ -16,7 +16,7 @@ function stamp(now) {
   };
 }
 
-const order = ['site', 'me', 'find'];
+const order = ['site', 'me', 'status', 'find'];
 const beside = (id, key) => order[(order.indexOf(id) + (key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
 
 function Mark({ size = 18 }) {
@@ -28,7 +28,7 @@ function Mark({ size = 18 }) {
   );
 }
 
-// The desktop's menu bar. The HK mark and the name open real menus, the way a Mac's do:
+// The desktop's menu bar. The HK mark, the name, the status and the magnifier open real menus, the way a Mac's do:
 // click or Enter to open, arrow keys to move, Esc or a click elsewhere to close.
 export default function MenuBar() {
   const [now, setNow] = useState(null);
@@ -223,7 +223,7 @@ export default function MenuBar() {
     );
   }
 
-  // One row of the outline: a jump to a spot on a page, or a quick action run from the menu.
+  // One row of the outline or the status menu: a jump to a spot on a page, or a quick action run from the menu.
   function outlineRow(item) {
     const own = { role: 'menuitem', tabIndex: -1, className: 'menubar-item' };
     const body = <>{item.label}{item.hint && <span className="menubar-hint">{item.hint}</span>}</>;
@@ -290,7 +290,10 @@ export default function MenuBar() {
       </div>
 
       <div className="menubar-right">
-        <span className="menubar-status">{site.status}</span>
+        <div className="menubar-menu">
+          {trigger('status', undefined, <span className="menubar-status">{site.status}</span>)}
+          {list('status', statusMenu.map((item) => <li key={item.label} role="none">{outlineRow(item)}</li>), ' menubar-dropdown-end')}
+        </div>
         <div className="menubar-menu">
           {trigger('find', 'Jump to a section', (
             <svg className="menubar-search" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
