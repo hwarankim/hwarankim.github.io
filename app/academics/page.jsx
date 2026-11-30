@@ -78,25 +78,25 @@ export default function Academics() {
           </dl>
           <div className="facts-essay" data-reveal>
             <p>
-              With my philosophy and international studies minors, I&rsquo;ve been able to adopt a
-              specialized focus into the underlying frameworks that govern global society, while my
-              business marketing major provides the technical skills required to navigate the
-              marketplace. I found myself yearning for perspectives from outside a Western lens
-              after taking courses like Social Deviance and Intro to International Studies. So, a
-              five-week language program at Yonsei University in 2023 was the first attempt at
-              that, and Seoul National University has gone further to shape my own cultural
-              identity.
+              With my philosophy and international studies minors, I&rsquo;ve been able to focus on
+              the underlying frameworks that govern global society, while my business marketing
+              major provides the technical skills required to navigate the marketplace. After
+              taking courses like Social Deviance and Intro to International Studies, I found myself
+              yearning for perspectives beyond a Western lens. A five-week language program at
+              Yonsei University in 2023 was my first attempt at that, and Seoul National University
+              has gone further in shaping my own cultural identity.
             </p>
             <p>
-              Being a foreigner to a familiar country has put me on the other side of the same
-              frameworks I help students navigate at NC State&rsquo;s Office of International
-              Services. There, I&rsquo;ve had a front-row seat to how a shift in federal policy
-              lands on real people; here, dual citizenship landed me in a kind of administrative
-              purgatory, where my Korean passport disqualified me from what exchange students
-              receive and the lack of a resident registration number ruled out the rest.
-              I&rsquo;m left with more questions about the US and East Asia than answers to back
-              them up. I don&rsquo;t expect law school to answer all of them, but it&rsquo;s where
-              I plan to start.
+              So far, being seen as a foreigner in a familiar country has put me on the other side
+              of what I help students navigate at NC State&rsquo;s Office of International
+              Services. There, I&rsquo;ve personally seen how a shift in federal policy lands on real
+              people; here, dual citizenship landed me in a kind of administrative purgatory, where
+              my Korean passport disqualified me from what exchange students receive, and the lack
+              of a resident registration number (similar to a US Social Security number) ruled out
+              the rest. Now that I&rsquo;ve finally finished the required paperwork to settle my
+              ambiguous citizenship status, I&rsquo;m determined to look on the bright side: I hope
+              to return to Korea, and when I do, I&rsquo;m excited to explore the academic and
+              career opportunities this change will open up.
             </p>
           </div>
           <div className="facts-pics">
