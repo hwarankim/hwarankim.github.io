@@ -20,16 +20,16 @@ function spanOf(roles) {
 
 // A folder opens once its top has risen this far up the screen.
 const OPEN_AT = 0.62;
-// A page leaves the pile when its place reaches the bottom of the screen, and has settled into
-// that place by the time it has risen this much of the screen's height.
-const DEAL_OVER = 0.4;
+// How long a folder takes to open (the sheet rising out of it, in globals.css). The next folder
+// waits this long, so they open one at a time even on a quick scroll.
+const OPENING = 640;
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // One folder per workplace, lying on the desk, most recent on top. Scrolling down opens them in
-// turn: a folder opens as it rises to the middle of the screen, and its papers, one page per role,
-// come off the pile one at a time and settle in a single column, newest role first, like the
-// entries on a resume. Nothing needs a click; the tabs still work, and jump to their folder.
+// turn: a folder opens as it rises to the middle of the screen, and a single sheet comes up out
+// of it with every role held there, newest first, like the entries on a resume. Nothing needs a
+// click; the tabs still work, and jump to their folder.
 export default function FolderStack({ work }) {
   // Folders open in order and stay open, so how many are open is the whole state. The page is
   // exported with every folder open (readable without JavaScript); the first measure closes the
@@ -43,56 +43,40 @@ export default function FolderStack({ work }) {
   const hold = useRef(null);
   const instant = useRef(false);
   const opened = useRef(0);
+  const retry = useRef(0);
 
   const folders = () => [...(stackRef.current?.children ?? [])];
 
-  // Each page past the first starts tucked under the one before it and slides down into its own
-  // place as that place comes up the screen. Driven straight from scroll, both ways.
-  const deal = useCallback(() => {
-    const vh = window.innerHeight;
-    const calm = still();
-    folders().forEach((f) => {
-      const pages = [...f.querySelectorAll('.wf-page')];
-      let prev = 0;
-      pages.forEach((p, k) => {
-        if (k === 0) return;
-        const open = f.classList.contains('is-open');
-        const top = p.getBoundingClientRect().top;
-        const t = calm || !open ? 1 : Math.min(1, Math.max(0, (vh - top) / (vh * DEAL_OVER)));
-        // Tucked, its foot shows just below the page above; a taller page stops level with that
-        // page's top instead, so it never rises out of the folder.
-        const rise = Math.min(p.offsetHeight + 6, p.offsetTop - pages[k - 1].offsetTop - 10);
-        const off = (1 - t) * (prev - rise);
-        p.style.setProperty('--off', `${off.toFixed(1)}px`);
-        p.style.setProperty('--t', t.toFixed(3));
-        prev = off;
-      });
-    });
-  }, []);
-
   // How many folders should be open: every one whose top has passed the line. Never fewer than
   // are open already (unless this is the first measure, closing what is still below the fold).
+  // Reads five positions and nothing else, so it is cheap to run on scroll.
   const measure = useCallback((first = false) => {
-    const line = window.innerHeight * OPEN_AT;
     const list = folders();
-    let want = 0;
-    list.forEach((f, i) => { if (f.getBoundingClientRect().top < line) want = i + 1; });
-    want = Math.max(want, 1);
-    if (still()) want = list.length;
     const cur = countRef.current;
+    if (!first && cur >= list.length) return;
+    const line = window.innerHeight * OPEN_AT;
+    const tops = list.map((f) => f.getBoundingClientRect().top);
+    let want = Math.max(1, tops.filter((t) => t < line).length);
+    if (still()) want = list.length;
     if (first ? want === cur : want <= cur) return;
     if (!first) {
-      // Anything opening above the top of the screen opens at once, and the visitor stays put.
-      const above = list.slice(cur, want).some((f) => f.getBoundingClientRect().top < 0);
-      if (!above) {
-        // A folder that is still opening has not yet pushed the next one down; let that one
-        // wait its turn, so they open one at a time even on a quick scroll.
-        if (performance.now() - opened.current < 640) return;
-        want = cur + 1;
-      } else {
+      if (tops.slice(cur, want).some((t) => t < 0)) {
+        // Opening above the top of the screen: all at once, and the visitor stays put.
         const anchor = [...stackRef.current.querySelectorAll('.wf-cover')].find((c) => c.getBoundingClientRect().top >= 0);
-        hold.current = { el: anchor ?? stackRef.current, top: anchor ? anchor.getBoundingClientRect().top : stackRef.current.getBoundingClientRect().bottom, bottom: !anchor };
+        hold.current = anchor
+          ? { read: () => anchor.getBoundingClientRect().top }
+          : { read: () => stackRef.current.getBoundingClientRect().bottom };
+        hold.current.was = hold.current.read();
         instant.current = true;
+      } else {
+        // The folder still opening has not pushed the next one down yet; it waits its turn.
+        const wait = OPENING - (performance.now() - opened.current);
+        if (wait > 0) {
+          window.clearTimeout(retry.current);
+          retry.current = window.setTimeout(() => measure(), wait + 20);
+          return;
+        }
+        want = cur + 1;
       }
     }
     countRef.current = want;
@@ -100,33 +84,20 @@ export default function FolderStack({ work }) {
     setCount(want);
   }, []);
 
-  // After folders open: keep the visitor's place if they opened above the screen, and keep the
-  // pages dealing while the folder grows.
+  // After folders open above the screen, put the visitor back where they were.
   useLayoutEffect(() => {
     const h = hold.current;
     if (h) {
-      const now = h.bottom ? h.el.getBoundingClientRect().bottom : h.el.getBoundingClientRect().top;
-      window.scrollBy(0, now - h.top);
+      window.scrollBy(0, h.read() - h.was);
       hold.current = null;
     }
-    let raf = 0;
-    let settle = 0;
-    if (instant.current) {
-      instant.current = false;
-      settle = requestAnimationFrame(() => stackRef.current?.classList.remove('is-instant'));
-    }
-    const end = performance.now() + 700;
-    // Once it has opened, see whether the next folder has been waiting its turn.
-    const loop = () => {
-      deal();
-      if (performance.now() < end) raf = requestAnimationFrame(loop);
-      else measure();
-    };
-    loop();
-    return () => { cancelAnimationFrame(raf); cancelAnimationFrame(settle); };
-  }, [count, deal, measure]);
+    if (!instant.current) return undefined;
+    instant.current = false;
+    const raf = requestAnimationFrame(() => stackRef.current?.classList.remove('is-instant'));
+    return () => cancelAnimationFrame(raf);
+  }, [count]);
 
-  // Open every folder up to this one at once, then bring it, or one of its pages, into view.
+  // Open every folder up to this one at once, then bring it, or one of its roles, into view.
   const goTo = useCallback((i, el) => {
     const list = folders();
     if (countRef.current < i + 1) {
@@ -138,12 +109,10 @@ export default function FolderStack({ work }) {
     requestAnimationFrame(() => {
       const sliding = list[i]?.getAnimations?.() ?? [];
       Promise.all(sliding.map((a) => a.finished.catch(() => {}))).then(() => {
-        deal();
-        const target = el ?? list[i];
-        target?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+        (el ?? list[i])?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
       });
     });
-  }, [deal]);
+  }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -152,18 +121,17 @@ export default function FolderStack({ work }) {
       raf = requestAnimationFrame(() => {
         raf = 0;
         measure();
-        deal();
       });
     };
 
     // Arriving on a role's link (/work-experience/#kpack, from the menu bar's outline): open the
-    // folders down to that role and bring its page into view.
+    // folders down to that role and bring it into view.
     const onHash = () => {
       const anchor = decodeURIComponent(window.location.hash.slice(1));
-      const page = anchor && document.getElementById(anchor);
-      const i = page ? folders().findIndex((f) => f.contains(page)) : -1;
+      const role = anchor && document.getElementById(anchor);
+      const i = role ? folders().findIndex((f) => f.contains(role)) : -1;
       if (i === -1) return false;
-      goTo(i, page);
+      goTo(i, role);
       return true;
     };
 
@@ -174,11 +142,12 @@ export default function FolderStack({ work }) {
     window.addEventListener('hashchange', onHash);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(retry.current);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
       window.removeEventListener('hashchange', onHash);
     };
-  }, [measure, deal, goTo]);
+  }, [measure, goTo]);
 
   const n = Math.max(...slots.slice(0, work.length)) + 1;
 
@@ -197,33 +166,29 @@ export default function FolderStack({ work }) {
               </button>
             </h2>
             <div className="wf-face" onClick={(e) => { if (!isOpen && !e.target.closest('a, button')) goTo(i); }}>
-              <div className="wf-edges" aria-hidden="true">
-                {w.roles.map((r, k) => <span key={r.title} style={{ '--k': k }} />)}
-              </div>
+              <div className="wf-edges" aria-hidden="true"><span style={{ '--k': 0 }} /></div>
               <div className="wf-detail" id={id} role="region" aria-label={`${w.org}, roles`}>
                 <div className="wf-detail-inner">
-                  <ol className="wf-pages">
-                    {w.roles.map((r, k) => {
+                  <div className="wf-sheet">
+                    {w.roles.map((r) => {
                       const line = [r.kind || w.kind, r.place || w.place].filter(Boolean).join(' · ');
                       return (
-                        <li key={r.title} id={r.anchor} className="wf-page" style={{ '--k': k }}>
-                          <article className="wf-sheet">
-                            <header className="wf-page-head">
-                              <h3>{r.title}</h3>
-                              <p className="wf-page-dates">{r.dates}</p>
-                              <p className="wf-page-unit">{r.unit || w.org}</p>
-                              {line && <p className="wf-page-line">{line}</p>}
-                            </header>
-                            {r.points.length > 0 && (
-                              <ul>
-                                {r.points.map((p) => <li key={p}>{p}</li>)}
-                              </ul>
-                            )}
-                          </article>
-                        </li>
+                        <article key={r.title} id={r.anchor} className="wf-role">
+                          <header className="wf-role-head">
+                            <h3>{r.title}</h3>
+                            <p className="wf-role-dates">{r.dates}</p>
+                            <p className="wf-role-unit">{r.unit || w.org}</p>
+                            {line && <p className="wf-role-line">{line}</p>}
+                          </header>
+                          {r.points.length > 0 && (
+                            <ul>
+                              {r.points.map((p) => <li key={p}>{p}</li>)}
+                            </ul>
+                          )}
+                        </article>
                       );
                     })}
-                  </ol>
+                  </div>
                 </div>
               </div>
               <div className="wf-cover">

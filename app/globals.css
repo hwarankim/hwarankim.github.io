@@ -570,11 +570,10 @@ a:hover { text-decoration-thickness: 3px; }
   position: relative; z-index: var(--i);
   display: flex; flex-direction: column;
   margin-top: calc((var(--tab-h) + var(--tuck)) * -1);
-  /* a 1px edge drawn round the whole folder, tab and all, then the soft shadow it casts */
-  filter:
-    drop-shadow(1px 0 0 var(--folder-edge)) drop-shadow(-1px 0 0 var(--folder-edge))
-    drop-shadow(0 -1px 0 var(--folder-edge)) drop-shadow(0 1px 0 var(--folder-edge))
-    var(--lift); /* taste-skill-ignore: each folder lies on the one below it */
+  /* a fine edge drawn round the whole folder, tab and all, then the soft shadow it casts. One
+     blurred pass for the edge, not four offset ones: every pass is repainted as the page
+     scrolls, and six of them on each folder made scrolling stutter on phones. */
+  filter: drop-shadow(0 0 0.75px var(--folder-edge)) var(--lift); /* taste-skill-ignore: each folder lies on the one below it */
 }
 .wf:first-child { margin-top: 0; }
 .wf { scroll-margin-top: 16px; }
@@ -616,7 +615,7 @@ a:hover { text-decoration-thickness: 3px; }
 .wf-at-end .wf-face { border-top-right-radius: 0; }
 .wf.is-open .wf-face { cursor: default; }
 
-/* The top edges of the papers inside, one per role, showing between the back panel and the cover. */
+/* The top edge of the sheet inside, showing between the back panel and the cover. */
 .wf-edges { position: relative; height: 50px; margin: 0 var(--margin); transition: height 420ms var(--ease); }
 .wf-edges span {
   position: absolute; top: calc(10px + var(--k) * 7px); left: calc(6px + var(--k) * 10px);
@@ -627,9 +626,6 @@ a:hover { text-decoration-thickness: 3px; }
   filter: var(--lift-low); /* taste-skill-ignore: papers stacked in the folder */
   transition: opacity 260ms var(--ease);
 }
-/* no two papers in a folder are quite the same stock */
-.wf-edges span:nth-child(2) { --paper-tone: color-mix(in srgb, var(--paper-lit) 70%, var(--note)); }
-.wf-edges span:nth-child(3) { --paper-tone: color-mix(in srgb, var(--paper-lit) 75%, var(--surface-2)); }
 
 /* The front cover, laid over the papers. Two score lines are pressed across it near the fold:
    a dark groove with a lit edge under it. */
@@ -653,15 +649,14 @@ a:hover { text-decoration-thickness: 3px; }
 .wf-dates { font-variant-numeric: tabular-nums; }
 
 /* Scrolling opens the folders in turn and they stay open. A closed folder shows its tab, the
-   paper edges and the cover; an open one has its pages laid out in one column, newest role
-   first, the cover's edge still holding the last one's foot. */
+   sheet's top edge and the cover; an open one has the sheet out, the cover's edge still holding
+   its foot. */
 .wf.is-open .wf-edges { height: 8px; }
 .wf.is-open .wf-edges span { opacity: 0; }
 .wf.is-open .wf-cover { margin-top: -26px; padding-top: 18px; }
 .wf-detail { display: grid; grid-template-rows: 0fr; }
 .wf.is-open .wf-detail { grid-template-rows: 1fr; }
 .wf-detail-inner { min-height: 0; overflow: hidden; opacity: 0; visibility: hidden; }
-/* open, a page coming off the pile may swing past the folder's edge */
 .wf.is-open .wf-detail-inner { overflow: visible; opacity: 1; visibility: visible; }
 /* Transitions wait for the first measure, so folders below the fold close without being seen;
    folders opened above the screen (a jump) open at once. */
@@ -671,38 +666,34 @@ a:hover { text-decoration-thickness: 3px; }
 .stack.is-instant .wf-detail, .stack.is-instant .wf-detail-inner,
 .stack.is-instant .wf-edges, .stack.is-instant .wf-cover { transition: none !important; }
 
-.wf-pages { display: grid; gap: 20px; justify-items: center; margin: 0; padding: 6px var(--margin) 46px; list-style: none; }
-/* Each page holds its place in the column; the sheet inside it is what moves. A page starts
-   tucked under the one above it (--off, set from scroll) and slides down into place (--t is 1). */
-.wf-page { position: relative; z-index: calc(10 - var(--k)); width: min(100%, 920px); scroll-margin-top: 24px; }
+/* One sheet per folder, every role at that place on it, newest first: a page of a resume. */
 .wf-sheet {
+  width: min(100% - 2 * var(--margin), 920px); margin: 6px auto 46px;
   padding: clamp(24px, 3vw, 44px) clamp(20px, 3.4vw, 52px) clamp(32px, 3.4vw, 52px); color: var(--text);
-  background: var(--paper-tone, var(--paper-lit)) url('/textures/paper-fine.jpg') 0 0 / 512px;
+  background: var(--paper-lit) url('/textures/paper-fine.jpg') 0 0 / 512px;
   background-blend-mode: multiply;
-  filter: var(--lift-low); /* taste-skill-ignore: pages lying on one another */
-  translate: calc((1 - var(--t, 1)) * -2.5%) var(--off, 0px);
-  rotate: calc((1 - var(--t, 1)) * -1.6deg);
+  filter: var(--lift-low); /* taste-skill-ignore: the sheet lying in its folder */
 }
-.wf-page:nth-child(2) { --paper-tone: color-mix(in srgb, var(--paper-lit) 70%, var(--note)); }
-.wf-page:nth-child(3) { --paper-tone: color-mix(in srgb, var(--paper-lit) 75%, var(--surface-2)); }
-/* the first page comes up out of the folder as it opens */
+/* the sheet comes up out of the folder as it opens */
 @keyframes page-up { from { opacity: 0; transform: translateY(36px); } }
-.stack.is-ready .wf.is-open .wf-page:first-child .wf-sheet { animation: page-up 620ms var(--ease) 80ms both; }
-.stack.is-instant .wf-page .wf-sheet { animation: none !important; }
+.stack.is-ready .wf.is-open .wf-sheet { animation: page-up 620ms var(--ease) 80ms both; }
+.stack.is-instant .wf-sheet { animation: none !important; }
 
 /* A resume entry: title and dates on one line, where the eye expects them; the organization and
    the terms under them; a hairline; then the points, one under another. */
-.wf-page-head {
+.wf-role { scroll-margin-top: 24px; }
+.wf-role + .wf-role { margin-top: clamp(36px, 4vw, 52px); }
+.wf-role-head {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: baseline;
   padding-bottom: 18px; border-bottom: 1px solid var(--rule);
 }
-.wf-page h3 { grid-column: 1; font: 400 clamp(1.5rem, 1.1rem + 1.1vw, 2.125rem) / 1.05 var(--font-display); letter-spacing: -0.01em; }
-.wf-page-dates { grid-column: 2; grid-row: 1; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.wf-page-unit { grid-column: 1 / -1; margin-top: 12px; font-weight: 500; }
-.wf-page-line { grid-column: 1 / -1; margin-top: 2px; color: var(--text-muted); }
-.wf-page ul { margin: 18px 0 0; padding-left: 1.1em; max-width: 72ch; }
-.wf-page li + li { margin-top: 10px; }
-.wf-page li::marker { color: var(--text-muted); }
+.wf-role h3 { grid-column: 1; font: 400 clamp(1.5rem, 1.1rem + 1.1vw, 2.125rem) / 1.05 var(--font-display); letter-spacing: -0.01em; }
+.wf-role-dates { grid-column: 2; grid-row: 1; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wf-role-unit { grid-column: 1 / -1; margin-top: 12px; font-weight: 500; }
+.wf-role-line { grid-column: 1 / -1; margin-top: 2px; color: var(--text-muted); }
+.wf-role ul { margin: 18px 0 0; padding-left: 1.1em; max-width: 72ch; list-style-type: square; }
+.wf-role li + li { margin-top: 10px; }
+.wf-role li::marker { color: var(--text-muted); }
 
 @keyframes slide-in { from { opacity: 0; transform: translateY(40px); } }
 @keyframes land { from { opacity: 0; translate: 0 28px; } }
@@ -732,9 +723,9 @@ a:hover { text-decoration-thickness: 3px; }
   .wf-tab { --tab-w: 216px; padding: 6px 34px 0 14px; white-space: nowrap; }
   .wf-edges { margin: 0 16px; }
   .wf-cover { padding-left: 16px; padding-right: 16px; }
-  .wf-pages { padding-left: 12px; padding-right: 12px; }
-  .wf-page-head { grid-template-columns: 1fr; }
-  .wf-page-dates { grid-column: 1; grid-row: auto; margin-top: 10px; white-space: normal; }
+  .wf-sheet { width: calc(100% - 24px); }
+  .wf-role-head { grid-template-columns: 1fr; }
+  .wf-role-dates { grid-column: 1; grid-row: auto; margin-top: 10px; white-space: normal; }
   .loose-title { margin: 0 0 -60px 4px; padding-bottom: 100px; }
   .loose-note { grid-row: 3; justify-self: start; align-self: start; z-index: 6; width: 190px; margin: calc(300px - var(--onto)) 0 0 6%; rotate: -4deg; padding-bottom: 22px; }
   .desk-ring { grid-row: 3; margin: calc(240px - var(--onto)) -20px 0 0; }
