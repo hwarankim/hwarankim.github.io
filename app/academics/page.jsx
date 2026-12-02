@@ -1,6 +1,6 @@
 import CourseDeck from '../../components/CourseDeck';
 import { FolderBack, FolderHero, Pic, TopBar } from '../../components/Folder';
-import { site } from '../../lib/site';
+import { project, site } from '../../lib/site';
 
 export const metadata = { title: 'Academics' };
 
@@ -17,7 +17,7 @@ const themes = [
     title: 'Marketing',
     text: 'The major. How brands find an audience, earn its attention and keep it.',
     courses: [
-      'Marketing Methods',
+      { name: 'Marketing Methods', href: `#${project.id}`, hint: 'Team project below' },
       'Consumer Behavior (upcoming, Spring 2027)',
       'Professional Selling (upcoming, Spring 2027)',
       'Marketing Research (upcoming, Spring 2027)',
@@ -106,6 +106,53 @@ export default function Academics() {
         </section>
 
         <CourseDeck themes={themes} />
+
+        <section className="report section" id={project.id} aria-labelledby="report-title">
+          <article className="report-sheet" data-reveal>
+            <p className="report-meta">
+              <span>{project.course}</span>
+              <span>{project.where}</span>
+            </p>
+            <h2 id="report-title" className="report-title">{project.title}</h2>
+            <p className="report-summary">{project.summary}</p>
+
+            <dl className="report-figures">
+              {project.figures.map((f) => (
+                <div key={f.value}>
+                  <dt>{f.value}</dt>
+                  <dd>{f.note}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <ol className="report-sections">
+              {project.sections.map((s) => (
+                <li key={s.title}>
+                  <h3 className="report-head">{s.title}</h3>
+                  <p>{s.text}</p>
+                </li>
+              ))}
+            </ol>
+
+            <h3 className="report-head report-head-wide">The problem we focused on</h3>
+            <p className="report-problem">{project.problem}</p>
+
+            <h3 className="report-head report-head-wide">What we recommended, by the 4 Ps</h3>
+            <dl className="report-ps">
+              {project.recommendations.map((r) => (
+                <div key={r.p}>
+                  <dt>{r.p}</dt>
+                  <dd>{r.text}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="report-stub">
+              {project.role && <p className="report-role">My part: {project.role}</p>}
+              <p>{project.team}. {project.sources}</p>
+            </div>
+          </article>
+        </section>
       </main>
       <FolderBack current="/academics/" stamp="bukchon" credits={['snuGate', 'belltower', 'winston']} />
     </div>

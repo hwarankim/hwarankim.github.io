@@ -463,6 +463,88 @@ a:hover { text-decoration-thickness: 3px; }
 .is-pinned .deck-card > :not(h3) { transition: opacity 240ms var(--ease); }
 .is-pinned .deck-card.is-spine { cursor: pointer; }
 .is-pinned .deck-card.is-spine > :not(h3) { opacity: 0; }
+.deck-hint { font-weight: 400; font-size: var(--step-small); color: var(--text-muted); white-space: nowrap; }
+
+/* ---------- Academics: the team project, a stapled report on the desk ---------- */
+
+.report.section {
+  margin-top: var(--section); padding-top: clamp(48px, 6vw, 96px); padding-bottom: clamp(48px, 6vw, 96px);
+  background: var(--surface); scroll-margin-top: 0;
+}
+.report-sheet {
+  position: relative; max-width: 1040px; margin: 0 auto; padding: 44px 52px 0;
+  background: var(--bg);
+}
+/* the staple through the top corner */
+.report-sheet::before {
+  content: ''; position: absolute; top: 18px; left: 16px; width: 32px; height: 4px;
+  background: var(--text-muted); rotate: -40deg;
+}
+.report-meta {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px;
+  padding-bottom: 10px; border-bottom: 2px solid var(--text);
+  font-size: var(--step-small); font-weight: 500;
+}
+.report-title {
+  margin-top: 24px; font-family: var(--font-display); font-weight: 400;
+  font-size: var(--step-head); line-height: 1.05; letter-spacing: -0.01em;
+}
+.report-summary { margin-top: 12px; max-width: 64ch; }
+
+.report-figures {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 28px;
+  margin-top: 28px;
+}
+.report-figures > div { padding-top: 10px; border-top: 1px solid var(--rule); }
+.report-figures dt { font-size: var(--step-lead); font-weight: 500; line-height: 1; letter-spacing: -0.03em; }
+.report-figures dd { margin-top: 6px; font-size: var(--step-small); line-height: 1.4; color: var(--text-muted); }
+
+/* the findings, numbered like a report's sections, two to a row */
+.report-sections {
+  list-style: none; padding: 0; margin-top: 32px; counter-reset: part;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px;
+}
+.report-sections li {
+  counter-increment: part; padding: 14px 0 18px; border-top: 1px solid var(--rule);
+}
+.report-sections .report-head::before {
+  content: counter(part, decimal-leading-zero); margin-right: 10px;
+  font-size: var(--step-small); color: var(--text-muted);
+}
+.report-sections p { margin-top: 6px; line-height: 1.45; }
+
+.report-head { font-size: var(--step-body); line-height: 1.25; }
+.report-head-wide {
+  margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--text);
+  font-size: var(--step-lead); line-height: 1.1; letter-spacing: -0.02em;
+}
+.report-problem { margin-top: 8px; max-width: 72ch; }
+.report-head-wide + .report-ps { margin-top: 4px; }
+
+.report-ps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+.report-ps > div { padding: 12px 0; border-top: 1px solid var(--rule); }
+.report-ps > div:nth-child(-n + 2) { border-top: 0; }
+.report-ps dt { font-weight: 500; }
+.report-ps dd { margin-top: 2px; line-height: 1.45; }
+
+.report-stub {
+  display: grid; gap: 6px; margin: 24px -52px 0; padding: 16px 52px;
+  background: var(--surface-2); font-size: var(--step-small);
+}
+.report-role { font-size: var(--step-body); font-weight: 500; }
+
+@media (max-width: 1023px) {
+  .report-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .report-sections, .report-ps { grid-template-columns: 1fr; }
+  .report-ps > div:nth-child(2) { border-top: 1px solid var(--rule); }
+}
+@media (max-width: 599px) {
+  .report-sheet { padding: 40px 22px 0; }
+  .report-figures { gap: 16px 20px; }
+  .report-stub { margin: 24px -22px 0; padding: 16px 22px; }
+}
 
 /* ---------- Work: folders lying on a desk, with loose papers above and below ---------- */
 

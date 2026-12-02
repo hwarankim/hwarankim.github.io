@@ -98,9 +98,19 @@ export default function CourseDeck({ themes }) {
                 <h3>{t.title}</h3>
                 <p className="deck-text">{t.text}</p>
                 <ul className="deck-courses">
-                  {t.courses.map((course) => (
-                    <li key={course}>{course}</li>
-                  ))}
+                  {/* A course is a name, or { name, href, hint } when it links to work further down. */}
+                  {t.courses.map((course) =>
+                    typeof course === 'string' ? (
+                      <li key={course}>{course}</li>
+                    ) : (
+                      <li key={course.name}>
+                        <a className="text-link" href={course.href} onClick={(e) => e.stopPropagation()}>
+                          {course.name}
+                        </a>
+                        <span className="deck-hint"> · {course.hint}</span>
+                      </li>
+                    ),
+                  )}
                 </ul>
                 <p className="deck-foot">
                   <span>{t.where}</span>
